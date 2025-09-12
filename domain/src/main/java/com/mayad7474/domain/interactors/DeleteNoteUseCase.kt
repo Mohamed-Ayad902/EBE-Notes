@@ -8,9 +8,9 @@ import kotlinx.coroutines.flow.flow
 
 class DeleteNoteUseCase(private val repo: INotesRepository) : LocalUseCase<Unit, Long>() {
     override fun executeLocalDS(body: Long?): Flow<Unit> = flow {
-        if (body == null || body == -1L) throw NotesExceptions.ValidationException(
+        if (body == null || body == -1L || body == 0L) throw NotesExceptions.ValidationException(
             Long::class,
-            "Note ID cannot be null or -1"
+            "Note ID cannot be null or -1 or 0"
         )
         emit(repo.deleteNote(body))
     }

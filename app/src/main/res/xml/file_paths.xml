@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- allow camera temp files written to cacheDir -->
+    <cache-path name="camera" path="." />
+
+    <!-- files stored by your ImageStorageManager under context.filesDir/images/ -->
+    <files-path name="images" path="images/" />
+
+    <!-- optionally allow full files-path if you store elsewhere -->
+    <!-- <files-path name="root" path="." /> -->
+</paths>

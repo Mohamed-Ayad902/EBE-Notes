@@ -1,0 +1,6 @@
+<resources>
+    <string name="error_field_empty">This field cannot be empty</string>
+    <string name="error_field_too_long">Too much text</string>
+    <string name="error_image_too_large">Image size is too large</string>
+    <string name="error_image_unsupported">Invalid image format</string>
+</resources>

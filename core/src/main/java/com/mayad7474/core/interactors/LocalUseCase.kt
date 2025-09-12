@@ -1,7 +1,7 @@
 package com.mayad7474.core.interactors
 
-import com.mayad7474.core.exceptions.NotesExceptions
 import com.mayad7474.core.Resource
+import com.mayad7474.core.exceptions.NotesExceptions
 import com.mayad7474.core.exceptions.toNotesException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,12 +64,7 @@ abstract class LocalUseCase<Domain, in Body> : UseCase<Domain, Body>() {
     override suspend fun <M> runFlow(
         requestExecution: Flow<M>, body: Body?, onResult: suspend (Resource<Domain>) -> Unit,
     ): Flow<M> = requestExecution.catch { e ->
-        val failureResource = e.toNotesException()
-
-        onResult.invoke(invokeFailureState(failureResource, body))
-        onResult.invoke(Resource.loading(false))
-    }.apply {
-        if (runFlowInsideIODisputer())
-            flowOn(Dispatchers.IO)
-    }
+            onResult.invoke(invokeFailureState(e.toNotesException(), body))
+            onResult.invoke(Resource.loading(false))
+        }.let { flow -> if (runFlowInsideIODisputer()) flow.flowOn(Dispatchers.IO) else flow }
 }
