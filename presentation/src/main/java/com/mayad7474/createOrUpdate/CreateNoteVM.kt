@@ -139,10 +139,12 @@ class CreateNoteVM @Inject constructor(
         return isValid
     }
 
+//    private var noteLoaded: Boolean = false
 
     private fun getNote(noteId: Long?) {
         if (noteId == null || noteId <= 0L) return
 
+//        if (noteLoaded) return
         getNoteByIdUseCase.invoke(viewModelScope, noteId) {
             when (it) {
                 is Resource.Progress -> setState(viewState.value.copy(isLoading = it.loading))
@@ -163,6 +165,8 @@ class CreateNoteVM @Inject constructor(
                         note.imageFilename?.let { path -> resolveImage(path) }
 
                     } else sendEvent(AddUpdateEvent.Failure(NotesExceptions.NotFoundException("Note not found")))
+
+//                    noteLoaded = true
                 }
 
                 is Resource.Failure -> sendEvent(AddUpdateEvent.Failure(it.exception))
