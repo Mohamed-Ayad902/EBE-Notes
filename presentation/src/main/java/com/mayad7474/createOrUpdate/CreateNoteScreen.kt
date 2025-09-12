@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,9 +16,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -46,6 +49,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +71,8 @@ import com.mayad7474.extensions.ObserveAsState
 import com.mayad7474.extensions.toStringRes
 import com.mayad7474.theme.AppGradient
 import com.mayad7474.theme.AppTheme
+import com.mayad7474.theme.Orientation
+import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
@@ -77,14 +84,19 @@ fun AddUpdateNoteScreen(
     val context = LocalContext.current
     val authority = "${context.packageName}.fileprovider"
     val state = viewModel.viewState.collectAsStateWithLifecycle().value
-    val dimens = AppTheme.dimens
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val (showDeleteConfirm, setShowDeleteConfirm) = remember { mutableStateOf(false) }
+    val requested = rememberSaveable(noteId) { mutableStateOf(false) }
 
     ObserveAsState(viewModel.eventFlow) {
         when (it) {
             AddUpdateEvent.Deleted -> onNavigateUp()
-            is AddUpdateEvent.Failure -> {
-                Log.e("AddUpdateNoteScreen", "error: ${it.exception}")
+            is AddUpdateEvent.Failure -> scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = "${it.exception.message}",
+                    actionLabel = context.getString(R.string.dismiss)
+                )
             }
 
             is AddUpdateEvent.Saved -> onNavigateUp()
@@ -92,7 +104,12 @@ fun AddUpdateNoteScreen(
     }
 
     LaunchedEffect(noteId) {
-        noteId?.let { viewModel.sendIntent(AddUpdateIntent.GetNote(it)) }
+        if (!requested.value) {
+            noteId?.let {
+                viewModel.sendIntent(AddUpdateIntent.GetNote(it))
+                requested.value = true
+            }
+        }
     }
 
     val cameraTempFile = remember { mutableStateOf<File?>(null) }
@@ -137,7 +154,9 @@ fun AddUpdateNoteScreen(
             }
         }
 
-    Scaffold(Modifier.fillMaxSize()) { padding ->
+    Scaffold(Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -192,9 +211,7 @@ fun AddUpdateNoteScreen(
                         openDocumentLauncher.launch(arrayOf("image/*"))
                     }
                 },
-                modifier = Modifier
-                    .padding(horizontal = dimens.smallMedium, vertical = dimens.smallMedium)
-                    .weight(1f)
+                modifier = Modifier.weight(1f)
             )
 
         }
@@ -320,60 +337,133 @@ private fun AddUpdateContent(
 ) {
     val dimens = AppTheme.dimens
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(dimens.small)
-    ) {
-        TextField(
-            value = state.title.value,
-            onValueChange = onTitleChanged,
-            placeholder = { Text(stringResource(R.string.title_optional)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(dimens.small),
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
+    if (AppTheme.orientation == Orientation.Portrait) {
+        Column(
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(dimens.small)
+        ) {
+            TextField(
+                value = state.title.value,
+                onValueChange = onTitleChanged,
+                placeholder = { Text(stringResource(R.string.title_optional)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(dimens.small),
+                colors = TextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                )
             )
-        )
 
-        Spacer(modifier = Modifier.height(dimens.smallMedium))
+            Spacer(modifier = Modifier.height(dimens.smallMedium))
 
-        TextField(
-            value = state.content.value,
-            onValueChange = onContentChanged,
-            placeholder = { Text(stringResource(R.string.content)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(dimens.small),
-            colors = TextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
+            TextField(
+                value = state.content.value,
+                onValueChange = onContentChanged,
+                placeholder = { Text(stringResource(R.string.content)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = dimens.unexpected * 2, max = dimens.unexpected * 5),
+                shape = RoundedCornerShape(dimens.small),
+                colors = TextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                )
             )
-        )
 
-        val validationTextError = state.content.result.toStringRes()
-        if (validationTextError != null)
-            Text(
-                text = stringResource(validationTextError),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = dimens.extraSmall)
+            val validationTextError = state.content.result.toStringRes()
+            if (validationTextError != null) {
+                Text(
+                    text = stringResource(validationTextError),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = dimens.extraSmall)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(dimens.small))
+
+            FullWidthImage(
+                imageUri = state.image.value,
+                onRemoveImage = onRemoveImage,
+                onTakePhoto = onTakePhoto,
+                onPickGallery = onPickGallery,
             )
-        Spacer(modifier = Modifier.height(dimens.small))
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(dimens.small)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(end = dimens.small)
+            ) {
+                TextField(
+                    value = state.title.value,
+                    onValueChange = onTitleChanged,
+                    placeholder = { Text(stringResource(R.string.title_optional)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(dimens.small),
+                    colors = TextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                    )
+                )
 
-        FullWidthImage(
-            imageUri = state.image.value,
-            onRemoveImage = onRemoveImage,
-            onTakePhoto = onTakePhoto,
-            onPickGallery = onPickGallery,
-        )
+                Spacer(modifier = Modifier.height(dimens.smallMedium))
+
+                TextField(
+                    value = state.content.value,
+                    onValueChange = onContentChanged,
+                    placeholder = { Text(stringResource(R.string.content)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = dimens.unexpected * 2),
+                    shape = RoundedCornerShape(dimens.small),
+                    colors = TextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                    )
+                )
+
+                val validationTextError = state.content.result.toStringRes()
+                if (validationTextError != null) {
+                    Text(
+                        text = stringResource(validationTextError),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = dimens.extraSmall)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(2f)
+                    .fillMaxHeight()
+                    .padding(start = dimens.small)
+            ) {
+                FullWidthImage(
+                    imageUri = state.image.value,
+                    onRemoveImage = onRemoveImage,
+                    onTakePhoto = onTakePhoto,
+                    onPickGallery = onPickGallery,
+                )
+            }
+        }
     }
 }
 
@@ -485,8 +575,6 @@ private fun FullWidthImage(
             }
         }
     }
-
-    SpacerHeight(dimens.small)
 }
 
 
