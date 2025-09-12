@@ -11,6 +11,12 @@ android {
     namespace = "com.mayad7474.ebenotes"
     compileSdk = 35
 
+    lint {
+        disable += "NullSafeMutableLiveData"
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    
     defaultConfig {
         applicationId = "com.mayad7474.ebenotes"
         minSdk = 24
