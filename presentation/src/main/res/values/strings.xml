@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delete_note">Delete note</string>
+    <string name="are_you_sure_this_cannot_be_undone">Are you sure? This cannot be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="take_photo">Take photo</string>
+    <string name="pick_from_gallery">Pick from gallery</string>
+    <string name="no_image_attached_select_either_from_camera_or_gallery">No image attached\nSelect either from camera or gallery</string>
+    <string name="no_image_icon">No image icon</string>
+    <string name="attached_image">Attached image</string>
+    <string name="content">Type what\'s in your mind..</string>
+    <string name="title_optional">Title (optional)</string>
+    <string name="done">Done</string>
+    <string name="create_note">Create Note</string>
+    <string name="edit_note">Edit Note</string>
+    <string name="remove_image">Remove image</string>
+</resources>
